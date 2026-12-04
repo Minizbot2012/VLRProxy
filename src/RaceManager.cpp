@@ -1,4 +1,6 @@
 #include <Externals/MMSF_API.h>
+#include <RE/B/BSTSmartPointer.h>
+#include <RE/S/Stack.h>
 #include <RaceManager.h>
 #include <algorithm>
 #include <cstdint>
@@ -294,8 +296,8 @@ namespace MPL::Managers
     }
     RE::TESRace* RaceManager::Filter(RE::BSScript::Internal::VirtualMachine* a_vm, RE::VMStackID stackId, RE::TESRace* originalRace)
     {
-        RE::BSScript::Stack* stack{};
-        if (a_vm->GetStackByID(stackId, &stack) && stack)
+        RE::BSTSmartPointer<RE::BSScript::Stack> stack;
+        if (a_vm->GetStackByID(stackId, stack) && stack)
         {
             if (stack->top && stack->top->previousFrame)
             {

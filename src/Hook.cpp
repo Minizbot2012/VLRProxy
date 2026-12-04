@@ -1,11 +1,5 @@
 #include <Hook.h>
-#include <RE/A/ActorEquipManager.h>
-#include <RE/B/BSCoreTypes.h>
-#include <RE/V/VirtualMachine.h>
-#include <REL/Offset.h>
-#include <REL/Relocation.h>
 #include <RaceManager.h>
-#include <SKSE/Trampoline.h>
 #include <cstdint>
 
 namespace MPL::Hooks
@@ -240,7 +234,7 @@ namespace MPL::Hooks
         static RE::TESForm* thunk(uint32_t id)
         {
             auto* RM = MPL::Managers::RaceManager::GetSingleton();
-            auto* plr = RE::PlayerCharacter::GetSingleton()->race;
+            auto* plr = RE::PlayerCharacter::GetSingleton()->GetActorRuntimeData().race;
             if (RM->IsVampireLord(plr) && kVampireLord == id)
             {
                 return plr;
@@ -264,7 +258,7 @@ namespace MPL::Hooks
         static RE::TESForm* thunk(uint32_t id)
         {
             auto* RM = MPL::Managers::RaceManager::GetSingleton();
-            auto* plr = RE::PlayerCharacter::GetSingleton()->race;
+            auto* plr = RE::PlayerCharacter::GetSingleton()->GetActorRuntimeData().race;
             if (RM->IsVampireLord(plr) && kVampireLord == id)
             {
                 return plr;
@@ -288,7 +282,7 @@ namespace MPL::Hooks
         static RE::TESForm* thunk(uint32_t id)
         {
             auto* RM = MPL::Managers::RaceManager::GetSingleton();
-            auto* plr = RE::PlayerCharacter::GetSingleton()->race;
+            auto* plr = RE::PlayerCharacter::GetSingleton()->GetActorRuntimeData().race;
             if (RM->IsVampireLord(plr) && kVampireLord == id)
             {
                 return plr;
@@ -472,7 +466,7 @@ namespace MPL::Hooks
         {
             auto* sta = MPL::Managers::RaceManager::GetSingleton();
             if (!act) return nullptr;
-            auto filtered = sta->Filter(vm, stackId, act->race);
+            auto filtered = sta->Filter(vm, stackId, act->GetActorRuntimeData().race);
             if (filtered != nullptr)
             {
                 return filtered;
