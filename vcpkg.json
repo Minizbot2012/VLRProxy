@@ -3,6 +3,7 @@
   "version-string": "1",
   "dependencies": [
     "commonlibsse-ng",
-    "reflectcpp"
+    "reflectcpp",
+    "detours"
   ]
 }

@@ -1,6 +1,9 @@
 #include <Hook.h>
 #include <RaceManager.h>
 #include <cstdint>
+#include <detours/detours.h>
+#include <processthreadsapi.h>
+#include <winerror.h>
 
 namespace MPL::Hooks
 {
@@ -356,55 +359,6 @@ namespace MPL::Hooks
         static inline REL::Relocation<void(RE::ActorEquipManager*, RE::Actor*)> func;
     };
 
-    struct PlayerCharacter_Load3D
-    {
-        using Target = RE::PlayerCharacter;
-        static inline VariantIndex index = VariantIndex(0x6A);
-        static inline RE::NiAVObject* thunk(Target* actor, bool bg)
-        {
-            auto* RM = Managers::RaceManager::GetSingleton();
-            auto* niNode = func(actor, bg);
-            if (RM->IsSupportedLord(actor->GetActorRuntimeData().race))
-            {
-                RM->AttachWings(actor);
-            }
-            else
-            {
-                RM->DetachWings(actor);
-            }
-            return niNode;
-        }
-        static void post_hook()
-        {
-            logger::info("Installed hook for PlayerCharacter::Load3D");
-        }
-        static inline REL::Relocation<decltype(thunk)> func;
-    };
-
-    struct Actor_Load3D
-    {
-        using Target = RE::Character;
-        static inline VariantIndex index = VariantIndex(0x6A);
-        static inline RE::NiAVObject* thunk(Target* actor, bool bg)
-        {
-            auto* RM = Managers::RaceManager::GetSingleton();
-            auto* niNode = func(actor, bg);
-            if (RM->IsSupportedLord(actor->GetActorRuntimeData().race))
-            {
-                RM->AttachWings(actor);
-            }
-            else
-            {
-                RM->DetachWings(actor);
-            }
-            return niNode;
-        }
-        static void post_hook()
-        {
-            logger::info("Installed hook for Actor::Load3D");
-        }
-        static inline REL::Relocation<decltype(thunk)> func;
-    };
     struct Papyrus_Actor_SetRace
     {
         static inline constexpr REL::VariantID relocation = REL::VariantID(0, 54758, 0);
@@ -447,14 +401,8 @@ namespace MPL::Hooks
         }
         static void install()
         {
-            auto assembly = reinterpret_cast<Assembly*>(relocation.address());
-            if (assembly->opCode == 0xFF && assembly->dism == 0x25)
-            {
-                logger::info("Found existing hook pointing to {:016X}", assembly->loc);
-                func = reinterpret_cast<uintptr_t>(assembly->loc);
-            }
-            auto overwrite_assembly = Assembly{ .loc = reinterpret_cast<uintptr_t>(&thunk) };
-            REL::safe_write(relocation.address(), &overwrite_assembly, sizeof(Assembly));
+            func = relocation.address();
+            DetourAttach(reinterpret_cast<void**>(&func), reinterpret_cast<void*>(thunk));
         }
         static inline REL::Relocation<decltype(thunk)> func;
     };
@@ -486,14 +434,8 @@ namespace MPL::Hooks
         }
         static void install()
         {
-            auto assembly = reinterpret_cast<Assembly*>(relocation.address());
-            if (assembly->opCode == 0xFF && assembly->dism == 0x25)
-            {
-                logger::info("Found existing hook pointing to {:016X}", assembly->loc);
-                func = reinterpret_cast<uintptr_t>(assembly->loc);
-            }
-            auto overwrite_assembly = Assembly{ .loc = reinterpret_cast<uintptr_t>(&thunk) };
-            REL::safe_write(relocation.address(), &overwrite_assembly, sizeof(Assembly));
+            func = relocation.address();
+            DetourAttach(reinterpret_cast<void**>(&func), reinterpret_cast<void*>(thunk));
         }
         static inline REL::Relocation<decltype(thunk)> func;
     };
@@ -527,24 +469,8 @@ namespace MPL::Hooks
         }
         static void install()
         {
-//Calling convention: JumpThunk
-#pragma pack(push, 1)
-            struct Assembly
-            {
-                uint8_t opCode{ 0xFF };
-                uint8_t dism{ 0x25 };
-                uint32_t disp{ 0x0 };
-                uint64_t loc;
-            };
-#pragma pack(pop)
-            auto assembly = reinterpret_cast<Assembly*>(relocation.address());
-            if (assembly->opCode == 0xFF && assembly->dism == 0x25)
-            {
-                logger::info("Found existing hook pointing to {:016X}", assembly->loc);
-                func = reinterpret_cast<uintptr_t>(assembly->loc);
-            }
-            auto overwrite_assembly = Assembly{ .loc = reinterpret_cast<uintptr_t>(&thunk) };
-            REL::safe_write(relocation.address(), &overwrite_assembly, sizeof(Assembly));
+            func = relocation.address();
+            DetourAttach(reinterpret_cast<void**>(&func), reinterpret_cast<void*>(thunk));
         }
         static inline REL::Relocation<decltype(thunk)> func;
     };
@@ -565,16 +491,20 @@ namespace MPL::Hooks
         stl::install_hook<FavoritesMenuHandler_ProcessButton_IsVampireLord>();
         stl::install_hook<IMenu_GetFromDOM>();
         stl::install_hook<Papyrus_Actor_EquipItem>();
-        stl::install_hook<Actor_Load3D>();
-        stl::install_hook<PlayerCharacter_Load3D>();
-        stl::install_hook<TESObjectARMA_IsValidRace>();
+        stl::install_hook<Papyrus_Actor_UnequipAll>();
     }
 
     void Install_late()
     {
-        stl::install_hook<Papyrus_Actor_UnequipAll>();
+        DetourTransactionBegin();
+        DetourUpdateThread(GetCurrentThread());
+        stl::install_hook<TESObjectARMA_IsValidRace>();
         stl::install_hook<Papyrus_Actor_SetRace>();
         stl::install_hook<Papyrus_ActorBase_GetRace>();
         stl::install_hook<Papyrus_Actor_GetRace>();
+        LONG error = DetourTransactionCommit();
+        if(error != NO_ERROR) {
+            logger::info("Detour Error {}", error);
+        }
     }
 }  // namespace MPL::Hooks

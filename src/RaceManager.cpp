@@ -391,10 +391,4 @@ namespace MPL::Managers
                    [&](auto rd) { return race == rd.vlRace; }) !=
                this->race_pairs.end();
     }
-    void RaceManager::AttachWings([[maybe_unused]] RE::Actor* actor) {
-    };
-
-    void RaceManager::DetachWings([[maybe_unused]] RE::Actor* actor)
-    {
-    }
 }  // namespace MPL::Managers

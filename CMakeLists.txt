@@ -65,22 +65,26 @@ target_compile_features(
   cxx_std_23
 )
 
+find_package(CommonLibSSE CONFIG REQUIRED)
+find_package(DirectXTK CONFIG REQUIRED)
+find_package(reflectcpp CONFIG REQUIRED)
+find_path(DETOURS_INCLUDE_DIRS "detours/detours.h")
+find_library(DETOURS_LIBRARY detours REQUIRED)
+
 target_include_directories(
  ${PROJECT_NAME}
  PRIVATE
   ${CMAKE_CURRENT_BINARY_DIR}/include
   ${CMAKE_CURRENT_SOURCE_DIR}/include
+  ${DETOURS_INCLUDE_DIRS}
 )
-
-find_package(CommonLibSSE CONFIG REQUIRED)
-find_package(DirectXTK CONFIG REQUIRED)
-find_package(reflectcpp CONFIG REQUIRED)
 
 target_link_libraries(
  ${PROJECT_NAME}
  PRIVATE
   CommonLibSSE::CommonLibSSE
   reflectcpp::reflectcpp
+  ${DETOURS_LIBRARY}
 )
 
 target_precompile_headers(

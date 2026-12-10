@@ -53,7 +53,5 @@ namespace MPL::Managers
         bool IsVampireLord(RE::TESRace*);
         bool IsSupportedRace(RE::TESRace*);
         bool IsSupportedLord(RE::TESRace*);
-        void AttachWings(RE::Actor*);
-        void DetachWings(RE::Actor*);
     };
 }  // namespace MPL::Managers
