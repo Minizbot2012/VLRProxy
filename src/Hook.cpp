@@ -455,13 +455,7 @@ namespace MPL::Hooks
             {
                 checkRace = const_cast<RE::TESRace*>(race);
             }
-            auto result = armor_addon->IsValidRace(checkRace);
-
-            if (!result && func.address() != 0x0)
-            {
-                return func(armor_addon, checkRace);
-            }
-            return result;
+            return func(armor_addon, checkRace);
         }
         static void post_hook()
         {
