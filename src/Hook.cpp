@@ -386,14 +386,7 @@ namespace MPL::Hooks
             {
                 return filtered;
             }
-            else if (func.get() != nullptr)
-            {
-                return func(vm, stackId, act);
-            }
-            else
-            {
-                return act->race;
-            }
+            return func(vm, stackId, act);
         }
         static void post_hook()
         {
@@ -419,14 +412,7 @@ namespace MPL::Hooks
             {
                 return filtered;
             }
-            else if (func.get() != nullptr)
-            {
-                return func(vm, stackId, act);
-            }
-            else
-            {
-                return act->GetActorRuntimeData().race;
-            }
+            return func(vm, stackId, act);
         }
         static void post_hook()
         {
