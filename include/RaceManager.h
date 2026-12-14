@@ -7,6 +7,12 @@
 namespace MPL::Managers
 {
     static const std::filesystem::path SLIDER_DIR("Meshes/actors/character/FaceGenMorphs");
+    struct OverideEntry {
+        std::string_view scriptName;
+        std::string_view funcName;
+        RE::TESRace* ogRace;
+        RE::TESRace* override;
+    };
     struct RaceData
     {
         RE::TESRace* vampireRace;
@@ -31,8 +37,7 @@ namespace MPL::Managers
         std::atomic<bool> Ready{ false };
         static inline RE::BGSKeyword* VampireLordKeyword;
         RE::TESRace* OriginalVL;
-        std::unordered_map<std::pair<RE::TESRace*, RE::BSScript::IFunction*>, RE::TESRace*> override_table;
-        std::unordered_map<std::string_view, RE::BSScript::IFunction*> overrides;
+        std::vector<OverideEntry> override_table;
 
     public:
         inline static RaceManager* GetSingleton()

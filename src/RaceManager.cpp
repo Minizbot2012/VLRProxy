@@ -11,7 +11,6 @@
 #include <ranges>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace MPL::Managers
@@ -302,9 +301,13 @@ namespace MPL::Managers
             if (stack->top && stack->top->previousFrame)
             {
                 const auto* frame = stack->top->previousFrame;
-                auto pair = std::make_pair(originalRace, frame->owningFunction.get());
-                if(frame && this->override_table.contains(pair)) {
-                    return this->override_table[pair];
+                const auto* owningFunc = frame->owningFunction.get();
+                if (auto entry = std::find_if(override_table.begin(), override_table.end(), [&](OverideEntry& ent) {
+                        return owningFunc->GetObjectTypeName() == ent.scriptName && owningFunc->GetName() == ent.funcName && originalRace == ent.ogRace;
+                    });
+                    entry != override_table.end())
+                {
+                    return entry->override;
                 }
             }
         }
@@ -313,19 +316,12 @@ namespace MPL::Managers
     void RaceManager::AddOverride(RE::TESRace* source_race, std::string_view owningType, std::string_view functionName, RE::TESRace* overrideRace)
     {
         auto fn = std::format("{}::{}", owningType, functionName);
-        if(!this->overrides.contains(fn)) {
-            auto a_vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
-            RE::BSTSmartPointer<RE::BSScript::ObjectTypeInfo> typeInfo;
-            a_vm->GetScriptObjectType(owningType, typeInfo);
-            for(uint32_t i = 0; i<typeInfo->GetNumMemberFuncs(); ++i) {
-                auto func = typeInfo->GetMemberFuncIter()[i].func;
-                if(func->GetName() == functionName) {
-                    this->overrides[fn] = func.get();
-                }
-            }
-        }
-        auto override = std::make_pair(source_race, this->overrides[fn]);
-        this->override_table[override] = overrideRace;
+        this->override_table.push_back(OverideEntry{
+            .scriptName = owningType,
+            .funcName = functionName,
+            .ogRace = source_race,
+            .override = overrideRace,
+        });
     }
     int RaceManager::PushRaceData(RaceData& rd)
     {
